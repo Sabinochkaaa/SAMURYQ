@@ -8,7 +8,7 @@ import type {
   PackResult,
 } from './types';
 import { packIdentical, round } from './pack';
-import { liters, logisticsPerUnit } from './tariff';
+import { currencySymbol, liters, unitLogistics } from './tariff';
 import { fmt } from './format';
 
 type Core = Omit<CalcResult, 'advice'>;
@@ -34,7 +34,7 @@ function evaluate(dims: Dims, box: Container, input: CalcInput, withPlacements: 
   const perBox = inBox.count;
 
   const unitLiters = liters(dims);
-  const perUnit = logisticsPerUnit(unitLiters, tariff);
+  const perUnit = unitLogistics(dims, product.weight, tariff);
   const logisticsTotal = round(perUnit * product.quantity);
 
   if (perBox === 0) {
@@ -49,9 +49,12 @@ function evaluate(dims: Dims, box: Container, input: CalcInput, withPlacements: 
     return {
       inBox,
       onPallet: emptyPack(),
+      inTruck: emptyPack(),
       boxesTotal: 0,
       lastBoxCount: 0,
       palletsTotal: 0,
+      palletHeight: 0,
+      trucksTotal: 0,
       unitLiters,
       logisticsPerUnit: perUnit,
       logisticsTotal,
@@ -84,6 +87,39 @@ function evaluate(dims: Dims, box: Container, input: CalcInput, withPlacements: 
     palletsTotal = Math.ceil(boxesTotal / onPallet.count);
   }
 
+  // Машина: загруженные паллеты в кузов, в один ярус (паллеты друг на друга не ставим).
+  let inTruck = emptyPack();
+  let trucksTotal = 0;
+  let palletHeight = 0;
+  if (palletsTotal > 0 && onPallet.orientation) {
+    const boxesOnFull = Math.min(onPallet.count, boxesTotal);
+    const perLayer = Math.max(1, onPallet.grid.nx * onPallet.grid.ny);
+    palletHeight = round(pallet.base.h + Math.ceil(boxesOnFull / perLayer) * onPallet.orientation.h, 1);
+    const truck = input.truck;
+    if (truck) {
+      const loadedWeight = boxesOnFull * boxWeight + (pallet.ownWeight ?? 0);
+      const fitsHeight = palletHeight <= truck.inner.h + 1e-9;
+      inTruck = packIdentical(
+        { l: pallet.base.l, w: pallet.base.w, h: palletHeight },
+        { l: truck.inner.l, w: truck.inner.w, h: fitsHeight ? palletHeight : truck.inner.h },
+        { upright: true, unitWeight: loadedWeight, maxWeight: truck.maxWeight, withPlacements },
+      );
+      if (inTruck.count === 0) {
+        warnings.push(
+          inTruck.orientation === null
+            ? { code: 'pallet_too_big_for_truck', message: `Паллета не помещается в «${truck.name}».` }
+            : {
+                code: 'truck_overweight_single_pallet',
+                message: `Полная паллета тяжелее грузоподъёмности «${truck.name}».`,
+              },
+        );
+      } else {
+        trucksTotal = Math.ceil(palletsTotal / inTruck.count);
+        inTruck.placements = inTruck.placements.slice(0, palletsTotal);
+      }
+    }
+  }
+
   // Для 3D показываем реальное количество: не больше товара в поставке
   // и не больше коробов в поставке (на первой паллете).
   inBox.placements = inBox.placements.slice(0, product.quantity);
@@ -93,9 +129,12 @@ function evaluate(dims: Dims, box: Container, input: CalcInput, withPlacements: 
   return {
     inBox,
     onPallet,
+    inTruck,
     boxesTotal,
     lastBoxCount,
     palletsTotal,
+    palletHeight,
+    trucksTotal,
     unitLiters,
     logisticsPerUnit: perUnit,
     logisticsTotal,
@@ -194,14 +233,15 @@ export function adviceTemplate(a: Omit<Advice, 'text'>, input: CalcInput, base: 
   } else if (base.inBox.count === 0) {
     effects.push(`в короб влезет ${a.perBox} шт`);
   }
-  if (Math.ceil(a.unitLiters - 1e-9) !== Math.ceil(base.unitLiters - 1e-9)) {
+  if (input.tariff.mode !== 'volumetric' && Math.ceil(a.unitLiters - 1e-9) !== Math.ceil(base.unitLiters - 1e-9)) {
     effects.push(`литраж ${fmt(a.unitLiters, 3)} л вместо ${fmt(base.unitLiters, 3)} л`);
   }
 
   let text = parts.join(' и ');
   if (effects.length) text += `: ${effects.join(', ')}`;
   if (a.savingTotal > 0) {
-    text += `. Экономия ${fmt(a.savingTotal)} ₽ на поставку (${fmt(a.savingPerUnit)} ₽ за штуку).`;
+    const cur = currencySymbol(input.tariff.currency);
+    text += `. Экономия ${fmt(a.savingTotal)} ${cur} на поставку (${fmt(a.savingPerUnit)} ${cur} за штуку).`;
   } else {
     text += '.';
   }
@@ -240,6 +280,7 @@ function validateInput(input: CalcInput): void {
     throw new RangeError('product.quantity должен быть целым ≥ 1');
   }
   if (!dimsOk(input.box.inner) || !dimsOk(input.box.outer)) throw new RangeError('box: размеры > 0');
+  if (input.truck && !dimsOk(input.truck.inner)) throw new RangeError('truck: размеры > 0');
   if (input.pallet.maxHeight <= input.pallet.base.h) {
     throw new RangeError('pallet.maxHeight должен быть больше высоты паллеты');
   }

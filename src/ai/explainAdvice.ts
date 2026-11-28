@@ -23,11 +23,13 @@ export type BeforeSummary = {
   boxesTotal: number;
   unitLiters: number;
   costTotal: number;
+  currency?: string; // символ валюты тарифа: ₽, ₸, $
 };
 
 /** Ужимает CalcResult до BeforeSummary — чтобы не гнать координаты 3D на сервер. */
-export function summarizeBefore(r: CalcResult): BeforeSummary {
+export function summarizeBefore(r: CalcResult, currency?: string): BeforeSummary {
   return {
+    currency,
     inBox: { count: r.inBox.count },
     boxesTotal: r.boxesTotal,
     unitLiters: r.unitLiters,
@@ -58,6 +60,7 @@ export function advicePayload(product: Product, base: BeforeSummary, boxName: st
       costTotal: a.costTotal,
     },
     saving: { total: a.savingTotal, perUnit: a.savingPerUnit },
+    currency: base.currency ?? '₽',
   };
 }
 

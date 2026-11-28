@@ -1,15 +1,16 @@
-// 3D-сцена укладки: товар падает в короб, короба встают на паллету.
-// Позиции считает ядро (calculate), здесь только показ и анимация — физика на результат не влияет.
+// 3D-сцена укладки: товар падает в короб, короба встают на паллету, паллеты — в кузов.
+// Позиции берутся строго из result.*.placements (ядро calculate); здесь только показ и анимация.
+// Вращение — пальцем/мышью (влево-вправо), масштаб — щипком.
 
 import { containerToScene, placementToScene, type CalcInput, type CalcResult, type Dims, type Placement } from '../src/core/index'
 import { scene3d } from './theme'
 
-export type PackView = 'box' | 'pallet'
+export type PackView = 'box' | 'pallet' | 'truck'
 
 const MAX_PER_ITEM = 200 // больше — анимируем слоями, а не по штуке
 const MAX_MESHES = 1500 // больше — каждый слой рисуем одним блоком
 const DROP_M = 0.35 // с какой высоты падает объект, м
-const TOTAL_MS = 4500 // вся укладка укладывается примерно в это время
+const TOTAL_MS = 6000 // вся укладка — 5–8 с
 const FALL_MS = 320
 
 export class PackScene {
@@ -18,6 +19,10 @@ export class PackScene {
   private content: Node | null = null
   private input: CalcInput | null = null
   private result: CalcResult | null = null
+  private spin: { cancel(): unknown } | null = null
+  private yaw = 0
+  private zoom = 1
+  private framed: Dims | null = null
   view: PackView = 'box'
 
   constructor() {
@@ -25,8 +30,25 @@ export class PackScene {
     this.scene.add(Light.sun())
     this.pivot = new Node()
     this.scene.add(this.pivot)
-    // медленный поворот, чтобы укладку было видно со всех сторон
-    this.pivot.animateTo({ eulerAngles: [0, 360, 0], duration: 40000, easing: 'linear', loop: true, loopMode: 'restart' })
+    // медленный поворот, пока пользователь не взялся за сцену сам
+    this.spin = this.pivot.animateTo({ eulerAngles: [0, 360, 0], duration: 40000, easing: 'linear', loop: true, loopMode: 'restart' })
+    trackGesture(this.scene, {
+      onStart: () => {
+        if (this.spin) {
+          this.yaw = this.pivot.eulerAngles.y
+          this.spin.cancel()
+          this.spin = null
+        }
+      },
+      onMove: (g) => {
+        this.yaw += g.deltaX * 0.4
+        this.pivot.eulerAngles = [0, this.yaw, 0]
+        if (g.scale !== 1) {
+          this.zoom = Math.min(3, Math.max(0.4, this.zoom / g.scale))
+          if (this.framed) this.frame(this.framed)
+        }
+      },
+    })
   }
 
   /** Показать новый расчёт. Возвращает длительность анимации, мс. */
@@ -52,8 +74,18 @@ export class PackScene {
     this.pivot.add(content)
     this.content = content
     if (!this.input || !this.result) return 0
-    const ms = this.view === 'box' ? this.buildBox(content, this.input, this.result) : this.buildPallet(content, this.input, this.result)
-    const items = this.view === 'box' ? this.result.inBox.placements.length : this.result.onPallet.placements.length
+    const ms =
+      this.view === 'box'
+        ? this.buildBox(content, this.input, this.result)
+        : this.view === 'pallet'
+          ? this.buildPallet(content, this.input, this.result)
+          : this.buildTruck(content, this.input, this.result)
+    const items =
+      this.view === 'box'
+        ? this.result.inBox.placements.length
+        : this.view === 'pallet'
+          ? this.result.onPallet.placements.length
+          : this.result.inTruck.placements.length
     console.log(`scene view=${this.view} items=${items} ms=${Math.round(ms)}`) // для expect.log во flow-тестах
     return ms
   }
@@ -84,13 +116,43 @@ export class PackScene {
     return drop(root, r.onPallet.placements, space, p.base.h, (pl) => (lastIsPartial && pl.order === last ? partial : full))
   }
 
-  /** Камера смотрит на весь объект: чем он больше, тем дальше. */
+  private buildTruck(root: Node, input: CalcInput, r: CalcResult): number {
+    const t = input.truck
+    if (!t) return 0
+    const p = input.pallet
+    root.add(floor(t.inner))
+    root.add(boxMesh(containerToScene(t.inner), Material.unlit({ color: scene3d.truck, transparent: true })))
+    this.frame(t.inner)
+    const slab = Material.lit({ color: scene3d.pallet })
+    const cargo = Material.lit({ color: scene3d.cargo })
+    const n = r.inTruck.placements.length
+    if (n === 0) return 0
+    const step = Math.min(300, TOTAL_MS / n)
+    for (const pl of r.inTruck.placements) {
+      const s = placementToScene(pl, t.inner)
+      const node = new Node()
+      node.position = [s.position[0], s.position[1] + DROP_M, s.position[2]]
+      node.scale = [0.001, 0.001, 0.001]
+      const [sx, sy, sz] = s.size
+      const slabH = Math.min(p.base.h / 100, sy * 0.5)
+      // паллета внизу, груз над ней — оба в размерах placement, повёрнутых ядром
+      node.add(Mesh.box({ size: [sx, slabH, sz], position: [0, -sy / 2 + slabH / 2, 0], material: slab }))
+      node.add(Mesh.box({ size: [sx * 0.98, sy - slabH, sz * 0.98], position: [0, slabH / 2, 0], material: cargo }))
+      root.add(node)
+      node.animateTo({ position: s.position, scale: [1, 1, 1], delay: pl.order * step, duration: FALL_MS * 1.5, easing: 'outCubic' })
+    }
+    return (n - 1) * step + FALL_MS * 1.5
+  }
+
+  /** Камера смотрит на весь объект: чем он больше, тем дальше. Объект — в верхней половине экрана,
+   *  нижнюю закрывает панель с цифрами. */
   private frame(d: Dims): void {
+    this.framed = d
     const span = Math.max(d.l, d.w) / 100
     const h = d.h / 100
-    const dist = Math.max(span, h) * 1.6 + 0.4
-    this.scene.camera.position = [dist * 0.75, h * 0.6 + dist * 0.55, dist]
-    this.scene.camera.lookAt([0, h * 0.4, 0])
+    const dist = (Math.max(span, h) * 1.7 + 0.4) * this.zoom
+    this.scene.camera.position = [dist * 0.75, h * 0.6 + dist * 0.6, dist]
+    this.scene.camera.lookAt([0, h * 0.4 - dist * 0.32, 0])
   }
 }
 
@@ -122,7 +184,7 @@ function drop(
   if (n === 0) return 0
 
   if (n <= MAX_PER_ITEM) {
-    const step = Math.min(60, TOTAL_MS / n)
+    const step = Math.min(160, TOTAL_MS / n) // 45 штук ≈ 6 с, 200 штук ≈ 6 с
     for (const p of placements) {
       const s = placementToScene(p, space, liftCm)
       const mesh = Mesh.box({

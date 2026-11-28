@@ -11,6 +11,10 @@ export const colors = {
   error: '#ff6b6b',
   good: '#3ecf8e',
   estimated: '#ffb547',
+  warnBg: '#3a2f16', // жёлтые плашки предупреждений
+  estimatedBg: '#3a2f16', // метка «оценка ИИ»
+  border: '#2a3142',
+  overlay: '#12151cf2', // панель под 3D-сценой
 } as const
 
 export const scene3d = {
@@ -22,6 +26,8 @@ export const scene3d = {
   box: '#c69c6d',
   boxPartial: '#ff6b6b', // неполный последний короб
   pallet: '#8a6a45',
+  truck: '#9fb4ff24', // полупрозрачный кузов
+  cargo: '#c69c6d', // груз на паллете в кузове
 } as const
 
 export const radius = 12
@@ -37,6 +43,20 @@ export const button = {
   primary: { bgColor: colors.accent, borderRadius: radius, height: 48, justifyContent: 'center', alignItems: 'center' },
   secondary: { bgColor: colors.card, borderRadius: radius, height: 40, px: 14, justifyContent: 'center', alignItems: 'center' },
 } as const
+
+export const chip = {
+  bgColor: colors.card,
+  borderRadius: 18,
+  height: 36,
+  px: 14,
+  justifyContent: 'center',
+  alignItems: 'center',
+} as const
+
+/** Неактивная кнопка: та же, но бледная. */
+export const disabledOpacity = 0.4
+
+export const card = { bgColor: colors.card, borderRadius: radius, p: 12, gap: 6 } as const
 
 export const input = {
   bgColor: colors.card,

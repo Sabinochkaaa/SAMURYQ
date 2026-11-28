@@ -5,27 +5,39 @@ import { LIMITS } from './validate';
 // Используется как fallback и как источник «точных» чисел поверх ответа модели.
 
 const NUM = '(\\d+(?:[.,]\\d+)?)';
-const UNIT = '(?:\\s*(мм|см|м)(?![а-яё]))?';
+const UNIT = '(?:\\s*(мм|см|м|mm|cm|m|inch(?:es)?|in|дюйм[а-яё]*|")(?![а-яёa-z]))?';
 const SEP = '(?:\\s*[xх×*]\\s*|\\s+на\\s+)';
 const DIMS_RE = new RegExp(`${NUM}${UNIT}${SEP}${NUM}${UNIT}${SEP}${NUM}${UNIT}`, 'i');
 
 const NAMED_DIM = (word: string) => new RegExp(`${word}[а-яё]*\\s*[:=—-]?\\s*${NUM}${UNIT}`, 'i');
 
-const WEIGHT_RE = new RegExp(`${NUM}\\s*(кг|килограмм[а-яё]*|кило|гр|грамм[а-яё]*|г)(?![а-яё])`, 'i');
+const WEIGHT_RE = new RegExp(
+  `${NUM}\\s*(кг|килограмм[а-яё]*|кило|гр|грамм[а-яё]*|г|kg|gr|g|oz|унц[а-яё]*|lbs?|фунт[а-яё]*)(?![а-яёa-z])`,
+  'i',
+);
 const QTY_UNIT_RE = /(\d{1,3}(?:[  ]\d{3})+|\d+)\s*(?:шт|штук[а-яё]*|ед|единиц[а-яё]*|pcs)(?![а-яё])\.?(?:\s+([а-яёa-z-]+))?/i;
 const QTY_WORD_RE = /(\d{1,3}(?:[  ]\d{3})+|\d+)\s+([а-яёa-z-]+)/i;
-const NOT_A_NAME = /^(см|мм|м|кг|г|гр|л|литр[а-яё]*|грамм[а-яё]*|килограмм[а-яё]*|на|x|х|раз|коробк[а-яё]*|короб[а-яё]*|паллет[а-яё]*)$/i;
+const NOT_A_NAME = /^(см|мм|м|кг|г|гр|cm|mm|m|in|inch|inches|kg|g|oz|lbs?|pcs|л|литр[а-яё]*|грамм[а-яё]*|килограмм[а-яё]*|на|x|х|раз|коробк[а-яё]*|короб[а-яё]*|паллет[а-яё]*)$/i;
 
-const FRAGILE_RE = /хрупк|стекл|фарфор|керамик|зеркал/i;
+const FRAGILE_RE = /хрупк|стекл|фарфор|керамик|зеркал|кружк|fragile|glass|ceramic|mug/i;
 const UPRIGHT_RE = /не\s+(класть|кантовать|переворачивать)|только\s+(стоя|вертикально)|жидкост|бутыл|верх\s+не/i;
 
 const toNum = (s: string) => Number(s.replace(/[  ]/g, '').replace(',', '.'));
 
 function toCm(value: number, unit: string | undefined): number {
   const u = unit?.toLowerCase();
-  if (u === 'мм') return value / 10;
-  if (u === 'м') return value * 100;
+  if (u === 'мм' || u === 'mm') return value / 10;
+  if (u === 'м' || u === 'm') return value * 100;
+  if (u && (u === 'in' || u === '"' || u.startsWith('inch') || u.startsWith('дюйм'))) return Math.round(value * 2.54 * 100) / 100;
   return value;
+}
+
+function toKg(value: number, unit: string): number {
+  const u = unit.toLowerCase();
+  if (u.startsWith('к') || u === 'kg') return value;
+  if (u === 'oz' || u.startsWith('унц')) return value * 0.0283495;
+  if (u.startsWith('lb') || u.startsWith('фунт')) return value * 0.453592;
+  return value / 1000;
 }
 
 function cut(text: string, m: RegExpMatchArray | null): string {
@@ -61,10 +73,9 @@ function parseDims(text: string): { dims: Dims | null; rest: string } {
 function parseWeight(text: string): { weight: number | null; rest: string } {
   const m = text.match(WEIGHT_RE);
   if (!m) return { weight: null, rest: text };
-  const unit = m[2].toLowerCase();
-  const kg = unit.startsWith('к') ? toNum(m[1]) : toNum(m[1]) / 1000;
+  const kg = toKg(toNum(m[1]), m[2]);
   if (kg < LIMITS.weight.min || kg > LIMITS.weight.max) return { weight: null, rest: cut(text, m) };
-  return { weight: Math.round(kg * 1e6) / 1e6, rest: cut(text, m) };
+  return { weight: Math.round(kg * 1000) / 1000, rest: cut(text, m) };
 }
 
 function parseQuantity(text: string): { quantity: number | null; nameWord: string | null } {
