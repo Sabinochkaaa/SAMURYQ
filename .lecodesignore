@@ -5,3 +5,6 @@ scripts/
 node_modules/
 package.json
 package-lock.json
+
+# Проект «will fit» — отдельное приложение Lé.codes (zz0x8nqg), не часть этого бандла.
+willfit/

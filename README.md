@@ -25,6 +25,7 @@ app/
   history.ts        история расчётов на устройстве + id устройства; historySync — крючок для сервера команды
   theme.ts          все цвета и размеры интерфейса и 3D — для дизайна
 vlezet.server.ts    серверные функции: parse() и adviceText() через встроенный ai
+willfit/            приложение команды «will fit» (Lé.codes zz0x8nqg) — см. willfit/README.md
 src/core/           расчёт — чистый TypeScript, без SDK, работает без сети
   calculate.ts      calculate(input) → CalcResult: укладка, паллета, литраж, деньги, советы
   pack.ts           укладка одинаковых коробок сеткой + позиции для 3D

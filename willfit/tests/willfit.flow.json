@@ -1,0 +1,26 @@
+{
+  "steps": [
+    { "expect": { "screen": "input" } },
+    { "tap": "chip-0" },
+    { "tap": "calc", "expect": { "screen": "check" } },
+    { "expect": { "value": { "target": "len", "equals": "10" } } },
+    { "tap": "show", "expect": { "node": "result", "log": "result perBox=45 boxes=12 pallets=1 trucks=1" } },
+    { "expect": { "log": "scene view=box items=45" } },
+    { "frames": 60 },
+    { "tap": "view-pallet", "expect": { "log": "scene view=pallet items=12" } },
+    { "tap": "view-truck", "expect": { "log": "scene view=truck items=1" } },
+    { "tap": "replay", "expect": { "log": "scene view=truck items=1" } },
+    { "tap": "advice-0" },
+    { "frames": 30 },
+    { "tap": "edit", "expect": { "screen": "check" } },
+    { "tap": "units-imperial" },
+    { "tap": "region-world" },
+    { "tap": "show", "expect": { "node": "result" } },
+    { "tap": "new", "expect": { "screen": "input" } },
+    { "tap": "history", "expect": { "screen": "history" } },
+    { "tap": "history-0", "expect": { "node": "result" } },
+    { "tap": "new", "expect": { "screen": "input" } },
+    { "tap": "manual", "expect": { "screen": "check" } },
+    { "tap": "show", "expect": { "text": "Заполните поля, отмеченные красным" } }
+  ]
+}
