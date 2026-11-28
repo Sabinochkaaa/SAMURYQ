@@ -10,7 +10,7 @@ import {
   type CalcInput,
   type Container,
   type Product,
-} from '../src/core/index.ts';
+} from '../src/core/index';
 
 // Ручной расчёт к каждому набору — в комментарии рядом.
 

@@ -8,10 +8,10 @@
     "node": ">=23.6"
   },
   "scripts": {
-    "test": "node --test \"tests/**/*.test.ts\"",
+    "test": "node --import ./scripts/node-ts-resolve.mjs --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "eval": "node eval/run.ts",
-    "mock": "node scripts/make-mock.ts"
+    "eval": "node --import ./scripts/node-ts-resolve.mjs eval/run.ts",
+    "mock": "node --import ./scripts/node-ts-resolve.mjs scripts/make-mock.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

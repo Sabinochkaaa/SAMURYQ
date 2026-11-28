@@ -1,4 +1,4 @@
-import type { ProductDraft } from '../core/types.ts';
+import type { ProductDraft } from '../core/types';
 
 // Заранее разобранные демо-фразы: на сцене ответ мгновенный и не зависит от сети.
 // Значения размеров и веса для шампуня — оценка (estimated), как её дала бы модель.

@@ -1,4 +1,4 @@
-import type { Dims, PackResult, Placement } from './types.ts';
+import type { Dims, PackResult, Placement } from './types';
 
 const EPS = 1e-9;
 

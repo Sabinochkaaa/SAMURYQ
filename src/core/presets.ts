@@ -1,4 +1,4 @@
-import type { Container, Pallet, Tariff } from './types.ts';
+import type { Container, Pallet, Tariff } from './types';
 
 // ВНИМАНИЕ: значения по умолчанию примерные, не сверены с текущими правилами WB/Ozon.
 // В UI все они должны быть полями с правкой и подписью «пример».

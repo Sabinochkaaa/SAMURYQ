@@ -2,8 +2,8 @@
 // чтобы они работали до склейки с ядром.  node scripts/make-mock.ts
 
 import { writeFileSync } from 'node:fs';
-import { calculate, BOX_PRESETS, DEFAULT_PALLET, DEFAULT_TARIFF, type CalcInput } from '../src/core/index.ts';
-import { lookupDemo, draftToProduct, DEMO_PHRASES } from '../src/ai/index.ts';
+import { calculate, BOX_PRESETS, DEFAULT_PALLET, DEFAULT_TARIFF, type CalcInput } from '../src/core/index';
+import { lookupDemo, draftToProduct, DEMO_PHRASES } from '../src/ai/index';
 
 const phrase = DEMO_PHRASES[0];
 const product = draftToProduct(lookupDemo(phrase)!)!;

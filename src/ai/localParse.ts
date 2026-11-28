@@ -1,5 +1,5 @@
-import type { Dims, ProductDraft } from '../core/types.ts';
-import { LIMITS } from './validate.ts';
+import type { Dims, ProductDraft } from '../core/types';
+import { LIMITS } from './validate';
 
 // Разбор без ИИ: только то, что явно написано числами. Ничего не оценивает.
 // Используется как fallback и как источник «точных» чисел поверх ответа модели.
@@ -77,7 +77,8 @@ function parseQuantity(text: string): { quantity: number | null; nameWord: strin
     }
   }
   const re = new RegExp(QTY_WORD_RE.source, 'gi');
-  for (const m of text.matchAll(re)) {
+  // exec-цикл вместо matchAll: локальный разбор должен работать и в рантайме приложения.
+  for (let m = re.exec(text); m !== null; m = re.exec(text)) {
     if (NOT_A_NAME.test(m[2])) continue;
     const q = toNum(m[1]);
     if (Number.isInteger(q) && q >= LIMITS.quantity.min && q <= LIMITS.quantity.max) {

@@ -7,10 +7,10 @@ import {
   checkDraft,
   draftToProduct,
   type LlmCall,
-} from '../src/ai/index.ts';
-import { extractFirstJsonObject } from '../src/ai/json.ts';
-import { ungroundedNumbers } from '../src/ai/validate.ts';
-import { calculate, BOX_PRESETS, DEFAULT_PALLET, DEFAULT_TARIFF, type Product } from '../src/core/index.ts';
+} from '../src/ai/index';
+import { extractFirstJsonObject } from '../src/ai/json';
+import { ungroundedNumbers } from '../src/ai/validate';
+import { calculate, BOX_PRESETS, DEFAULT_PALLET, DEFAULT_TARIFF, type Product } from '../src/core/index';
 
 const reply = (...answers: string[]): LlmCall & { calls: number } => {
   const fn = Object.assign(
@@ -72,6 +72,7 @@ test('extractFirstJsonObject: markdown-обёртка и текст вокруг
 
 test('checkDraft: границы и not_a_product', () => {
   assert.deepEqual(checkDraft({ error: 'not_a_product' }), { ok: false, notAProduct: true });
+  assert.deepEqual(checkDraft({ isProduct: false, name: '', dims: null }), { ok: false, notAProduct: true });
   assert.equal(checkDraft({ name: 'x', dims: { l: 1000, w: 1, h: 1 } }).ok, false);
   const ok = checkDraft({ name: 'x', dims: null, weight: null, quantity: 5, fragile: true, canLieOnSide: true, estimated: ['dims'] });
   assert.ok(ok.ok);

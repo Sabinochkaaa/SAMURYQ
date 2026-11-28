@@ -4,8 +4,8 @@
 // Цель по ТЗ: не меньше 27 из 30.
 
 import { readFileSync, existsSync } from 'node:fs';
-import { parseProduct, createOpenAICompatibleLlm, type LlmCall } from '../src/ai/index.ts';
-import type { ProductDraft } from '../src/core/types.ts';
+import { parseProduct, createOpenAICompatibleLlm, type LlmCall } from '../src/ai/index';
+import type { ProductDraft } from '../src/core/types';
 
 interface Expect {
   dims?: [number, number, number] | null; // null — в тексте нет размеров, модель должна их оценить

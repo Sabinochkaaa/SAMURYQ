@@ -49,9 +49,27 @@ export function createOpenAICompatibleLlm(cfg: OpenAICompatibleConfig): LlmCall 
   };
 }
 
+/** Заглушка там, где нет AbortController (рантайм приложения Lé.codes его не объявляет). */
+function makeController(): { signal: AbortSignal; abort: () => void } {
+  if (typeof AbortController !== 'undefined') return new AbortController();
+  const listeners: Array<() => void> = [];
+  const signal = {
+    aborted: false,
+    addEventListener: (_: string, cb: () => void) => listeners.push(cb),
+    removeEventListener: () => {},
+  } as unknown as AbortSignal;
+  return {
+    signal,
+    abort: () => {
+      (signal as { aborted: boolean }).aborted = true;
+      listeners.forEach((cb) => cb());
+    },
+  };
+}
+
 /** Вызов с таймаутом: по истечении отменяем запрос и бросаем ошибку. */
 export async function callWithTimeout(llm: LlmCall, system: string, user: string, timeoutMs: number): Promise<string> {
-  const ctrl = new AbortController();
+  const ctrl = makeController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {

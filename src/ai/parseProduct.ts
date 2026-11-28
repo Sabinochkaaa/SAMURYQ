@@ -1,10 +1,10 @@
-import type { ProductDraft } from '../core/types.ts';
-import { callWithTimeout, type LlmCall } from './llm.ts';
-import { extractFirstJsonObject } from './json.ts';
-import { checkDraft, missingFields, type MissingField } from './validate.ts';
-import { localParse, looksLikeProduct } from './localParse.ts';
-import { lookupDemo } from './demoCache.ts';
-import { PARSE_SYSTEM, parseUserMessage } from './prompts.ts';
+import type { ProductDraft } from '../core/types';
+import { callWithTimeout, type LlmCall } from './llm';
+import { extractFirstJsonObject } from './json';
+import { checkDraft, missingFields, type MissingField } from './validate';
+import { localParse, looksLikeProduct } from './localParse';
+import { lookupDemo } from './demoCache';
+import { PARSE_SYSTEM, parseUserMessage } from './prompts';
 
 export type ParseSource = 'cache' | 'llm' | 'local';
 

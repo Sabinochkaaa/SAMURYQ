@@ -1,5 +1,5 @@
-import type { Dims, Tariff } from './types.ts';
-import { round, volume } from './pack.ts';
+import type { Dims, Tariff } from './types';
+import { round, volume } from './pack';
 
 /** Литраж единицы товара по внешним размерам упаковки в см. */
 export function liters(d: Dims): number {

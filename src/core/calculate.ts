@@ -6,10 +6,10 @@ import type {
   Container,
   Dims,
   PackResult,
-} from './types.ts';
-import { packIdentical, round } from './pack.ts';
-import { liters, logisticsPerUnit } from './tariff.ts';
-import { fmt } from './format.ts';
+} from './types';
+import { packIdentical, round } from './pack';
+import { liters, logisticsPerUnit } from './tariff';
+import { fmt } from './format';
 
 type Core = Omit<CalcResult, 'advice'>;
 
@@ -211,7 +211,7 @@ export function adviceTemplate(a: Omit<Advice, 'text'>, input: CalcInput, base: 
 /** «а», «а и б», «а, б и в». */
 function joinRu(items: string[]): string {
   if (items.length <= 1) return items.join('');
-  return `${items.slice(0, -1).join(', ')} и ${items.at(-1)}`;
+  return `${items.slice(0, -1).join(', ')} и ${items[items.length - 1]}`;
 }
 
 function uniqueById(list: Container[]): Container[] {

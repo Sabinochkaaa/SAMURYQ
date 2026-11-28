@@ -1,7 +1,7 @@
-import type { Advice, CalcResult, Product } from '../core/types.ts';
-import { callWithTimeout, type LlmCall } from './llm.ts';
-import { ADVICE_SYSTEM, adviceUserMessage } from './prompts.ts';
-import { collectNumbers, ungroundedNumbers } from './validate.ts';
+import type { Advice, CalcResult, Product } from '../core/types';
+import { callWithTimeout, type LlmCall } from './llm';
+import { ADVICE_SYSTEM, adviceUserMessage } from './prompts';
+import { collectNumbers, ungroundedNumbers } from './validate';
 
 export interface ExplainOptions {
   llm?: LlmCall;
@@ -17,7 +17,25 @@ export interface ExplainOutcome {
 const MAX_LEN = 260;
 
 /** Данные, которые видит модель. Из них же берём список разрешённых чисел. */
-export function advicePayload(product: Product, base: CalcResult, boxName: string, a: Advice) {
+/** Только то, что нужно для совета. Полный CalcResult тоже подходит. */
+export type BeforeSummary = {
+  inBox: { count: number };
+  boxesTotal: number;
+  unitLiters: number;
+  costTotal: number;
+};
+
+/** Ужимает CalcResult до BeforeSummary — чтобы не гнать координаты 3D на сервер. */
+export function summarizeBefore(r: CalcResult): BeforeSummary {
+  return {
+    inBox: { count: r.inBox.count },
+    boxesTotal: r.boxesTotal,
+    unitLiters: r.unitLiters,
+    costTotal: r.costTotal,
+  };
+}
+
+export function advicePayload(product: Product, base: BeforeSummary, boxName: string, a: Advice) {
   const d = product.dims;
   return {
     product: { name: product.name, dims: d, quantity: product.quantity },
@@ -49,7 +67,7 @@ export function advicePayload(product: Product, base: CalcResult, boxName: strin
  */
 export async function explainAdvice(
   product: Product,
-  base: CalcResult,
+  base: BeforeSummary,
   boxName: string,
   advice: Advice,
   opts: ExplainOptions = {},

@@ -1,4 +1,4 @@
-import type { Dims, EstimatedField, Product, ProductDraft } from '../core/types.ts';
+import type { Dims, EstimatedField, Product, ProductDraft } from '../core/types';
 
 export const LIMITS = {
   dim: { min: 0.5, max: 200 }, // см
@@ -25,7 +25,8 @@ export function checkDraft(raw: unknown): DraftCheck {
     return { ok: false, notAProduct: false, reason: 'не объект' };
   }
   const o = raw as Record<string, unknown>;
-  if (o.error === 'not_a_product') return { ok: false, notAProduct: true };
+  // Два формата: {"error": "not_a_product"} (OpenAI-совместимый путь) и isProduct: false (ai.send<T> в Lé.codes).
+  if (o.error === 'not_a_product' || o.isProduct === false) return { ok: false, notAProduct: true };
 
   let dims: Dims | null = null;
   if (o.dims !== null && o.dims !== undefined) {
