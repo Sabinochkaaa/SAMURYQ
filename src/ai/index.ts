@@ -9,6 +9,7 @@ export {
 } from './explainAdvice';
 export { localParse, looksLikeProduct } from './localParse';
 export { checkDraft, draftToProduct, missingFields, LIMITS, type MissingField } from './validate';
-export { createOpenAICompatibleLlm, callWithTimeout, type LlmCall, type LlmRequest } from './llm';
+export { callWithTimeout, type LlmCall, type LlmRequest, type CancelSignal } from './llm';
+// createOpenAICompatibleLlm — в ./openaiClient (только Node, для eval)
 export { DEMO_PHRASES, lookupDemo } from './demoCache';
 export { PARSE_SYSTEM, ADVICE_SYSTEM, type RawProduct } from './prompts';

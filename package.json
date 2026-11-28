@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --import ./scripts/node-ts-resolve.mjs --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
+    "typecheck:app": "tsc -p tsconfig.app.json",
     "eval": "node --import ./scripts/node-ts-resolve.mjs eval/run.ts",
     "mock": "node --import ./scripts/node-ts-resolve.mjs scripts/make-mock.ts"
   },

@@ -4,3 +4,10 @@ node_modules/
 !.env.example
 *.log
 .DS_Store
+
+# Lé.codes: сгенерированные типы и локальное состояние (npx lecodes-cli update)
+.lecodes/
+screenshot.png
+shots/
+tests/.artifacts/
+app.js

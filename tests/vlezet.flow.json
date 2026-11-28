@@ -1,0 +1,18 @@
+{
+  "name": "vlezet",
+  "steps": [
+    { "expect": { "screen": "home", "text": "Влезет?" } },
+    { "tap": "demo-0", "expect": { "screen": "check", "text": "Кружка керамическая" } },
+    { "expect": { "value": { "target": "len", "equals": "10" } } },
+    { "tap": "show", "expect": { "node": "result", "text": "шт в коробе", "log": "result perBox=45 boxes=12 pallets=1" } },
+    { "expect": { "log": "scene view=box items=45" } },
+    { "frames": 120 },
+    { "tap": "view-pallet", "expect": { "log": "scene view=pallet items=12" } },
+    { "frames": 60 },
+    { "tap": "advice-0", "expect": { "log": "result perBox=" } },
+    { "tap": "edit", "expect": { "screen": "check" } },
+    { "tap": "back", "expect": { "screen": "home" } },
+    { "tap": "manual", "expect": { "screen": "check" } },
+    { "tap": "show", "expect": { "text": "Укажите все три размера" } }
+  ]
+}

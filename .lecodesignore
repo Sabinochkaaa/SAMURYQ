@@ -1,0 +1,7 @@
+# Файлы для Node (тесты, оценка, скрипты) — не часть приложения Lé.codes.
+tests/*.test.ts
+eval/
+scripts/
+node_modules/
+package.json
+package-lock.json

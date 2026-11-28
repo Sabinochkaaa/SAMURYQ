@@ -2,104 +2,71 @@
 
 Селлер пишет «500 кружек, упаковка 10×10×12 см, 400 г», а приложение показывает в 3D, сколько штук влезет в короб и сколько коробов на паллету, считает логистику по литрам и советует, как поменять упаковку, чтобы платить меньше.
 
-Платформа — Lé.codes. Хакатон, 48 часов, команда 3 человека.
+Платформа — Lé.codes: одно нативное приложение для iOS и Android (без React Native и WebView), запуск по QR. Хакатон, 48 часов, команда 3 человека.
 
-## Ветки
+## Кто что делает
 
-| Ветка | Зона |
-| --- | --- |
-| `core-ai` | ядро расчёта, ИИ-модуль, 3D, склейка |
-| `ui` | экраны (UI/UX) |
-| `backend` | серверные функции `*.server.ts`, база данных, история расчётов |
+| Зона | Кто | Где |
+| --- | --- | --- |
+| Ядро, ИИ, 3D, экраны (логика), тесты | мы, ветка `core-ai` | `src/`, `app/`, `main.ts`, `vlezet.server.ts` |
+| Дизайн | команда | `app/theme.ts` — цвета, шрифты, размеры; логику не трогать |
+| Сервер с базой (история расчётов) | команда | новые `*.server.ts` рядом с `vlezet.server.ts` |
 
 `src/core/types.ts` — общий контракт. Меняем только отдельным PR по согласованию.
 
-## Что уже есть (ветка `core-ai`)
+## Структура
 
 ```
-src/core/
-  types.ts       общие типы: Product, Container, CalcInput, CalcResult, Placement…
-  sceneCoords.ts перевод позиций в 3D-сцену Lé.codes (метры, Y вверх, центр объекта)
-  calculate.ts   calculate(input) → CalcResult: укладка, паллета, литраж, деньги, советы
-  pack.ts        укладка одинаковых коробок сеткой + позиции x, y, z для 3D
-  tariff.ts      литраж и логистика (упрощённая модель, одна функция)
-  presets.ts     короба, паллета, тариф по умолчанию — ПРИМЕРНЫЕ значения
+main.ts             точка входа Lé.codes: открывает первый экран
+app/
+  screens.ts        экраны: ввод фразы → проверка данных → 3D-результат с HUD
+  packScene.ts      3D-сцена: товар падает в короб, короба встают на паллету
+  state.ts          общее состояние (сигналы) и пересчёт
+  theme.ts          все цвета и размеры интерфейса и 3D — для дизайна
+vlezet.server.ts    серверные функции: parse() и adviceText() через встроенный ai
+src/core/           расчёт — чистый TypeScript, без SDK, работает без сети
+  calculate.ts      calculate(input) → CalcResult: укладка, паллета, литраж, деньги, советы
+  pack.ts           укладка одинаковых коробок сеткой + позиции для 3D
+  sceneCoords.ts    перевод позиций в сцену Lé.codes (метры, Y вверх, центр объекта)
+  tariff.ts         литраж и логистика (упрощённая модель, одна функция)
+  presets.ts        короба, паллета, тариф по умолчанию — ПРИМЕРНЫЕ значения
+  types.ts          общие типы
 src/ai/
   parseProduct.ts   фраза → ProductDraft: кеш демо → LLM → локальный разбор
   explainAdvice.ts  текст совета от LLM с проверкой, что все числа из расчёта
-  localParse.ts     разбор регулярками без сети (fallback)
-  prompts.ts        промпты
-  llm.ts            LlmCall + клиент для OpenAI-совместимого API (для eval)
-vlezet.server.ts    серверные функции Lé.codes: parse() и adviceText() через встроенный ai
-mocks/sample.json   готовый вход и результат — для UI и 3D до склейки
+  localParse.ts     разбор регулярками без сети
+  prompts.ts        промпты и тип ответа модели
+  llm.ts            LlmCall и таймаут — без браузерных типов
+  openaiClient.ts   внешний API — только для npm run eval (в приложение не попадает)
+tests/
+  *.test.ts         35 тестов ядра и ИИ под Node
+  vlezet.flow.json  flow-тест Lé.codes: весь путь от фразы до 3D и обратно
 eval/               30 фраз для оценки разбора
-tests/              35 тестов, ядро сверено с ручным расчётом
+mocks/sample.json   готовый вход и результат расчёта
 ```
 
-## Как это ложится на Lé.codes
+## Как это работает в Lé.codes
 
-Сверено с [документацией API](https://le.codes/ru/docs/api) 28.11.2026. Сборкой `lecodes compile` пока не проверено.
+Проверено: `lecodes compile` собирает проект (≈400 КБ), `lecodes test` проходит flow-тест в headless-движке, ядро в рантайме Lé.codes считает то же, что в тестах Node (45 шт/короб, 12 коробов, 1 паллета для демо с кружками).
 
 | Что | Где работает | Почему так |
 | --- | --- | --- |
-| `src/core/*` — расчёт, координаты для 3D | в приложении | чистый TypeScript, без глобалов SDK; работает и без сети |
-| `src/ai/localParse.ts` | в приложении | запасной разбор, когда нет сети (`online` = false) |
+| `src/core/*`, `app/*` | в приложении | без сети считает и рисует всё сам |
+| `src/ai/localParse.ts`, кеш демо | в приложении | разбор без сети (`online` = false) |
 | `vlezet.server.ts` → `src/ai/*` | на бэкенде проекта (Bun) | встроенный `ai.send<T>`: ключа в коде нет, модель — Data → AI, на Free это Haiku |
-| `createOpenAICompatibleLlm` | только для `npm run eval` | внешний API, если нужен другой провайдер |
 
 Правила платформы, которые мы учли:
 
 - импорты — только относительные пути без расширения (`'./pack'`), npm-пакетов в приложении нет;
-- нет top-level await в коде приложения;
-- в 3D Y смотрит вверх, единица ≈ метр — переводит `placementToScene` / `containerToScene`;
-- `Mesh.box({ size, position })` ставит по центру — функции возвращают именно центр и размер;
-- много одинаковых коробок — `InstancedMesh` + `setAt(i, { position })`; в Web Lite и headless-тестах он не рисуется;
-- лимит серверного вызова 30 с, ожидание модели в него не входит; у нас свой таймаут 8 с.
-
-## Как подключать
-
-**UI и 3D:**
-
-```ts
-import { calculate, BOX_PRESETS, DEFAULT_PALLET, DEFAULT_TARIFF } from './src/core/index';
-
-const result = calculate({ product, box: BOX_PRESETS[0], boxPresets: BOX_PRESETS,
-  pallet: DEFAULT_PALLET, tariff: DEFAULT_TARIFF, shrinkAllowance: 1 });
-
-result.inBox.placements    // товар в коробе: { x, y, z, size, order, layer }, см от угла короба
-result.onPallet.placements // короба на первой паллете
-result.advice              // до 3 советов с экономией в ₽
-```
-
-Оси: `x` — длина, `y` — ширина, `z` — вверх. Позиция — ближний левый нижний угол объекта. Анимация идёт по `order`; если штук больше 200, анимируем целыми слоями по `layer`.
-
-**3D:**
-
-```ts
-import { placementToScene, containerToScene } from './src/core/index'
-
-const crate = containerToScene(input.box.inner)               // { position, size } в метрах
-const items = result.inBox.placements.map(p => placementToScene(p, input.box.inner))
-// Mesh.box({ size: items[i].size, position: items[i].position, material: … })
-// на паллете: placementToScene(p, { l: 120, w: 80, h: 165 }, pallet.base.h)
-```
-
-**Серверные функции** уже написаны в [vlezet.server.ts](vlezet.server.ts):
-
-```ts
-import { parse, adviceText } from './vlezet.server'
-import { localParse } from './src/ai/localParse'
-import { summarizeBefore } from './src/ai/explainAdvice'
-
-const outcome = online.value ? await parse(text) : { ok: true, draft: localParse(text), source: 'local' }
-const advice = await adviceText(product, summarizeBefore(result), box.name, result.advice[0])
-```
-
-`outcome.draft.estimated` — поля, которые модель оценила сама (в UI — жёлтая метка). `outcome.missing` — чего не хватает для расчёта (поле подсветить, расчёт не запускать).
+- нет top-level await; файлы для Node исключены из сборки в `.lecodesignore`;
+- 3D: Y вверх, единица ≈ метр, `Mesh.box` ставится по центру — переводит `sceneCoords.ts`;
+- HUD поверх 3D — `scene.widgets(...)`, не `UIScreen` (экран закрыл бы сцену);
+- повторный `scene.open()` уже открытой сцены сбрасывает её виджеты — открываем только при переходе;
+- в тестовом прогоне ИИ не отвечает (`AiError("unavailable")`) — срабатывает откат на кеш и локальный разбор.
 
 ## Команды
 
-Нужен Node.js ≥ 23.6 (запускает TypeScript без сборки).
+Нужен Node.js ≥ 23.6.
 
 ```bash
 npm install
@@ -113,25 +80,39 @@ npm test
 npm run typecheck
 ```
 
+Типы SDK для проверки кода приложения (папка `.lecodes/`, в git не идёт):
+
 ```bash
-npm run eval
+npx lecodes-cli update
 ```
 
 ```bash
-npm run mock
+npm run typecheck:app
 ```
+
+Сборка и flow-тест Lé.codes (без логина):
+
+```bash
+npx lecodes-cli compile -o app.js
+```
+
+```bash
+npx lecodes-cli test
+```
+
+Запуск на телефоне — отсканировать QR приложением le.codes:
+
+```bash
+npx lecodes-cli dev
+```
+
+ИИ отвечает только в проекте, привязанном к le.codes (`npx lecodes-cli link`, нужен вход в аккаунт владельца).
 
 `npm run eval` без ключа в `.env` проверяет только локальный разбор: сейчас 25 из 30. Пять оставшихся фраз без размеров («300 флаконов шампуня 250 мл») разбирает только модель. Цель с моделью — не меньше 27 из 30.
 
 ## Что не проверено
 
-- Сборка в Lé.codes. Проверить локально, без логина:
-
-  ```bash
-  npx lecodes-cli compile --no-minify -o app.js
-  ```
-
-  Ждём: компиляция без ошибок. Если ругается на импорт или тип в `vlezet.server.ts` — смотреть сюда в первую очередь.
-- Импорт файлов из `src/` в серверном файле (`./src/ai/index`) — в документации явно не описан.
+- Ответы встроенной модели: нужен `lecodes link` к проекту на le.codes, затем `lecodes dev`.
+- Запуск на реальных iOS и Android — `lecodes dev`, QR в приложении le.codes.
+- Плавность 3D на телефоне при сотнях объектов (до 200 штук анимируем по одной, больше — слоями, больше 1500 — слой одним блоком).
 - Размеры коробов, паллеты и ставки за литр в `presets.ts` не сверены с текущими правилами WB и Ozon.
-- Качество разбора моделью: нужен прогон `npm run eval` с ключом.

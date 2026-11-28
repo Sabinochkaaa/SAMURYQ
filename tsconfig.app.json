@@ -1,0 +1,16 @@
+{
+  // Проверка типов кода приложения Lé.codes против глобалов SDK (.lecodes/types).
+  // Типы не коммитим: `npx lecodes-cli update` их создаёт. Запуск: npm run typecheck:app
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2020"],
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [".lecodes/types/**/*.d.ts", "main.ts", "app/**/*.ts", "vlezet.server.ts", "src/**/*.ts"],
+  "exclude": ["src/ai/openaiClient.ts"]
+}

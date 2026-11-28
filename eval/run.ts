@@ -4,7 +4,8 @@
 // Цель по ТЗ: не меньше 27 из 30.
 
 import { readFileSync, existsSync } from 'node:fs';
-import { parseProduct, createOpenAICompatibleLlm, type LlmCall } from '../src/ai/index';
+import { parseProduct, type LlmCall } from '../src/ai/index';
+import { createOpenAICompatibleLlm } from '../src/ai/openaiClient';
 import type { ProductDraft } from '../src/core/types';
 
 interface Expect {
