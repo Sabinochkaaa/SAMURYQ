@@ -2,14 +2,14 @@
   "name": "vlezet",
   "version": "0.1.0",
   "private": true,
-  "description": "«Влезет?» — 3D-калькулятор упаковки для селлеров маркетплейсов",
+  "description": "В«Р’Р»РµР·РµС‚?В» вЂ” 3D-РєР°Р»СЊРєСѓР»СЏС‚РѕСЂ СѓРїР°РєРѕРІРєРё РґР»СЏ СЃРµР»Р»РµСЂРѕРІ РјР°СЂРєРµС‚РїР»РµР№СЃРѕРІ",
   "type": "module",
   "engines": {
     "node": ">=23.6"
   },
   "scripts": {
     "test": "node --import ./scripts/node-ts-resolve.mjs --test \"tests/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.node.json",
     "typecheck:app": "tsc -p tsconfig.app.json",
     "eval": "node --import ./scripts/node-ts-resolve.mjs eval/run.ts",
     "mock": "node --import ./scripts/node-ts-resolve.mjs scripts/make-mock.ts"
